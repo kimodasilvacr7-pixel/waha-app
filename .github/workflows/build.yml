@@ -3,44 +3,46 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      
-      # خطوة للتأكد من وجود الملف واسمه الصحيح
-      - name: List files before unzip
-        run: ls -la
-        
-      # تعديل اسم الملف هنا ليطابق الاسم الحقيقي
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # فك الضغط باستخدام 7z لتجنب مشاكل فواصل المسارات في الويندوز
       - name: Unzip source code
-        run: unzip -q WahatAlIman-1.1.0.zip
-        
-      # خطوة لمعرفة اسم المجلد الذي تم استخراجه
+        run: 7z x WahatAlIman-1.1.0.zip
+
+      # خطوة للتأكد من أسماء الملفات والمجلدات التي تم استخراجها
       - name: List files after unzip
         run: ls -la
 
-      # ملاحظة: تأكد أن المجلد المستخرج اسمه WahatAlIman وإلا قم بتغييره في السطر التالي
+      # تعديل ملف build.gradle داخل المجلد المستخرج
       - name: Modify build.gradle
         run: |
-          sed -i "s|implementation 'androidx.core:core:1.13.1'|implementation 'androidx.core:core:1.13.1'\n    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')|" WahatAlIman/app/build.gradle
+          sed -i "s|implementation 'androidx.core:core:1.13.1'|implementation 'androidx.core:core:1.13.1'\n    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')|" WahatAlIman-1.1.0/app/build.gradle
 
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-          
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-          
-      # تأكد أن اسم المجلد هنا يطابق المجلد المستخرج
+
+      # تنفيذ البناء داخل المجلد الصحيح
       - name: Build with Gradle
         run: gradle assembleDebug
-        working-directory: WahatAlIman
-        
-      - uses: actions/upload-artifact@v4
+        working-directory: WahatAlIman-1.1.0
+
+      # رفع ملف الـ APK الناتج
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: WahatAlIman/app/build/outputs/apk/debug/app-debug.apk
+          path: WahatAlIman-1.1.0/app/build/outputs/apk/debug/app-debug.apk
