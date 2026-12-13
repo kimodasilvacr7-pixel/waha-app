@@ -8,18 +8,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q WahatAlIman.zip
-      - run: |
+      
+      # خطوة للتأكد من وجود الملف واسمه الصحيح
+      - name: List files before unzip
+        run: ls -la
+        
+      # تعديل اسم الملف هنا ليطابق الاسم الحقيقي
+      - name: Unzip source code
+        run: unzip -q WahatAlIman-1.1.0.zip
+        
+      # خطوة لمعرفة اسم المجلد الذي تم استخراجه
+      - name: List files after unzip
+        run: ls -la
+
+      # ملاحظة: تأكد أن المجلد المستخرج اسمه WahatAlIman وإلا قم بتغييره في السطر التالي
+      - name: Modify build.gradle
+        run: |
           sed -i "s|implementation 'androidx.core:core:1.13.1'|implementation 'androidx.core:core:1.13.1'\n    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')|" WahatAlIman/app/build.gradle
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+          
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: gradle assembleDebug
+          
+      # تأكد أن اسم المجلد هنا يطابق المجلد المستخرج
+      - name: Build with Gradle
+        run: gradle assembleDebug
         working-directory: WahatAlIman
+        
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
